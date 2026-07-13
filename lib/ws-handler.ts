@@ -11,7 +11,7 @@ import {
   touch,
   type Session,
 } from './session-store';
-import { CARD_VALUES, type CardValue, type ClientMessage, type RoundResult, type ServerMessage } from './types';
+import { cardValuesForMode, type CardValue, type ClientMessage, type RoundResult, type ServerMessage } from './types';
 
 interface SocketContext {
   sessionId: string;
@@ -86,7 +86,7 @@ function handleMessage(ws: WebSocket, message: ClientMessage): void {
 
   switch (message.type) {
     case 'VOTE': {
-      if (session.revealed || !CARD_VALUES.includes(message.value)) {
+      if (session.revealed || !cardValuesForMode(session.votingMode).includes(message.value)) {
         return;
       }
       setVote(session, context.playerId, message.value);

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { CardValue, Participant, RoundResult, SessionState } from './types';
+import type { CardValue, Participant, RoundResult, SessionState, VotingMode } from './types';
 
 interface InternalParticipant {
   id: string;
@@ -13,6 +13,7 @@ export interface Session {
   /** Secret returned to the session creator; whoever presents it joins as Scrum Master. */
   hostKey: string;
   story: string;
+  votingMode: VotingMode;
   revealed: boolean;
   ended: boolean;
   participants: Map<string, InternalParticipant>;
@@ -34,7 +35,7 @@ function randomId(length: number): string {
   return id;
 }
 
-export function createSession(): { id: string; hostKey: string } {
+export function createSession(votingMode: VotingMode = 'fibonacci'): { id: string; hostKey: string } {
   let id = randomId(6);
   while (sessions.has(id)) {
     id = randomId(6);
@@ -43,6 +44,7 @@ export function createSession(): { id: string; hostKey: string } {
     id,
     hostKey: randomBytes(16).toString('hex'),
     story: '',
+    votingMode,
     revealed: false,
     ended: false,
     participants: new Map(),
@@ -110,6 +112,7 @@ export function toPublicState(session: Session): SessionState {
   return {
     id: session.id,
     story: session.story,
+    votingMode: session.votingMode,
     revealed: session.revealed,
     ended: session.ended,
     participants: [...session.participants.values()].map((p) => toPublicParticipant(p, session.revealed)),

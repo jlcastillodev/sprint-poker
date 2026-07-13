@@ -4,6 +4,7 @@ import next from 'next';
 import { WebSocketServer } from 'ws';
 import { createSession } from './lib/session-store';
 import { handleConnection } from './lib/ws-handler';
+import type { VotingMode } from './lib/types';
 
 const dev = process.env.NODE_ENV !== 'production';
 const port = Number(process.env.PORT ?? 3000);
@@ -19,8 +20,23 @@ void app.prepare().then(() => {
     // Session creation lives here, outside Next.js, so the HTTP API and the
     // WebSocket handler are guaranteed to share the same in-memory store instance.
     if (req.method === 'POST' && url.pathname === '/api/session') {
-      res.writeHead(201, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(createSession()));
+      let body = '';
+      req.on('data', (chunk) => {
+        body += chunk;
+      });
+      req.on('end', () => {
+        let votingMode: VotingMode = 'fibonacci';
+        try {
+          const parsed = JSON.parse(body || '{}') as { votingMode?: unknown };
+          if (parsed.votingMode === 'tshirt') {
+            votingMode = 'tshirt';
+          }
+        } catch {
+          // Malformed body just falls back to the default mode.
+        }
+        res.writeHead(201, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(createSession(votingMode)));
+      });
       return;
     }
 

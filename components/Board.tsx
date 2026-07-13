@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { Eye, FileDown, RotateCcw, XCircle } from 'lucide-react';
 import Card, { type CardHighlight } from './Card';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { CARD_VALUES, type CardValue, type Participant, type SessionState } from '@/lib/types';
+import { cardValuesForMode, type CardValue, type Participant, type SessionState } from '@/lib/types';
 
 interface BoardProps {
   state: SessionState;
@@ -30,6 +30,8 @@ export default function Board({
   const isScrumMaster = state.participants.find((p) => p.id === selfId)?.isScrumMaster ?? false;
   const votedCount = state.participants.filter((p) => p.hasVoted).length;
   const currentRound = state.revealed ? state.history[state.history.length - 1] : undefined;
+  const cardValues = cardValuesForMode(state.votingMode);
+  const gridClass = state.votingMode === 'tshirt' ? 'grid-cols-4 sm:grid-cols-8' : 'grid-cols-5 sm:grid-cols-9';
 
   const highlights = useMemo(() => {
     const result = new Map<string, CardHighlight>();
@@ -133,8 +135,8 @@ export default function Board({
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
           Your estimate
         </p>
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
-          {CARD_VALUES.map((value) => (
+        <div className={`grid ${gridClass} gap-2`}>
+          {cardValues.map((value) => (
             <button
               key={value}
               type="button"

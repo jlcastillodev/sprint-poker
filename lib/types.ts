@@ -1,6 +1,13 @@
 export const CARD_VALUES = ['1', '2', '3', '5', '8', '13', '21', '?', '☕'] as const;
+export const TSHIRT_VALUES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '?', '☕'] as const;
 
-export type CardValue = (typeof CARD_VALUES)[number];
+export type VotingMode = 'fibonacci' | 'tshirt';
+
+export type CardValue = (typeof CARD_VALUES)[number] | (typeof TSHIRT_VALUES)[number];
+
+export function cardValuesForMode(mode: VotingMode): readonly CardValue[] {
+  return mode === 'tshirt' ? TSHIRT_VALUES : CARD_VALUES;
+}
 
 export interface Participant {
   id: string;
@@ -22,6 +29,7 @@ export interface RoundResult {
 export interface SessionState {
   id: string;
   story: string;
+  votingMode: VotingMode;
   revealed: boolean;
   ended: boolean;
   participants: Participant[];

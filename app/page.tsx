@@ -3,10 +3,12 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Moon, Spade, Users, Zap } from 'lucide-react';
+import type { VotingMode } from '@/lib/types';
 
 export default function LandingPage() {
   const router = useRouter();
   const [name, setName] = useState('');
+  const [votingMode, setVotingMode] = useState<VotingMode>('fibonacci');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +21,11 @@ export default function LandingPage() {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch('/api/session', { method: 'POST' });
+      const response = await fetch('/api/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ votingMode }),
+      });
       if (!response.ok) {
         throw new Error(`Unexpected status ${response.status}`);
       }
@@ -61,6 +67,35 @@ export default function LandingPage() {
           autoComplete="off"
           className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600"
         />
+
+        <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Voting mode</span>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setVotingMode('fibonacci')}
+            className={`rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+              votingMode === 'fibonacci'
+                ? 'border-indigo-500 bg-indigo-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-indigo-600'
+            }`}
+          >
+            Fibonacci
+            <span className="block text-xs font-normal opacity-80">1, 2, 3, 5, 8...</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setVotingMode('tshirt')}
+            className={`rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+              votingMode === 'tshirt'
+                ? 'border-indigo-500 bg-indigo-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-indigo-600'
+            }`}
+          >
+            T-Shirt
+            <span className="block text-xs font-normal opacity-80">XS, S, M, L...</span>
+          </button>
+        </div>
+
         <button
           type="submit"
           disabled={!name.trim() || busy}
