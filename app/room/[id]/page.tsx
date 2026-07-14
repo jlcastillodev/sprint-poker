@@ -2,9 +2,10 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Copy, Loader2, Spade, Users, WifiOff } from 'lucide-react';
+import { Check, Copy, Loader2, Users, WifiOff } from 'lucide-react';
 import Board from '@/components/Board';
 import SessionSummary from '@/components/SessionSummary';
+import SprintPokerLogo from '@/components/SprintPokerLogo';
 import { useRoom } from '@/hooks/useRoom';
 
 export default function RoomPage({ params }: { params: { id: string } }) {
@@ -62,9 +63,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-primary shadow-lg shadow-primary/30">
-            <Spade className="h-7 w-7 text-white" fill="currentColor" />
-          </div>
+          <SprintPokerLogo size="md" className="mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Join session</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Room <span className="font-mono font-semibold">{roomId}</span>
@@ -115,9 +114,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 py-4">
       <header className="flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
-            <Spade className="h-4 w-4 text-white" fill="currentColor" />
-          </div>
+          <SprintPokerLogo size="sm" />
           <span className="hidden font-bold text-slate-900 dark:text-white sm:inline">Sprint Poker</span>
         </Link>
         <div className="flex items-center gap-2 text-sm">

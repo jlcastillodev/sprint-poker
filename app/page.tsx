@@ -2,7 +2,8 @@
 
 import {FormEvent, useState} from "react";
 import {useRouter} from "next/navigation";
-import {Loader2, Spade, Users, Zap} from "lucide-react";
+import {Loader2, Users, Zap} from "lucide-react";
+import SprintPokerLogo from "@/components/SprintPokerLogo";
 import ThemeToggle from "@/components/ThemeToggle";
 import type {VotingMode} from "@/lib/types";
 
@@ -46,13 +47,7 @@ export default function LandingPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
       <div className="text-center">
-        <div className="relative mx-auto mb-4 h-16 w-16">
-          <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-gradient-primary opacity-20" />
-          <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-2xl bg-gradient-primary opacity-40" />
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary shadow-lg shadow-primary/30">
-            <Spade className="h-8 w-8 text-white" fill="currentColor" />
-          </div>
-        </div>
+        <SprintPokerLogo size="lg" className="mx-auto mb-4" />
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           Sprint Poker
         </h1>
