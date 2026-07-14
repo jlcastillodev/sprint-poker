@@ -19,6 +19,23 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000), create a session, and share the room link with your team. That's it — nothing else to install or configure.
 
+## Share locally (without a server)
+
+Want to run a session with your team without deploying? Use [ngrok](https://ngrok.com) 
+to expose your local server:
+
+```bash
+# Install ngrok (once)
+brew install ngrok        # macOS
+# or: https://ngrok.com/download
+
+# With the app running on :3000
+ngrok http 3000
+```
+
+Share the generated `https://xxxx.ngrok.io` URL with your team. 
+No deployment needed — perfect for a quick session from your laptop.
+
 ## Features
 
 - ⚡ **Real-time voting** over WebSockets — everyone sees status updates instantly

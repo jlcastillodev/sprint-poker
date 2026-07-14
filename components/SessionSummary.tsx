@@ -31,7 +31,9 @@ export default function SessionSummary({ roomId, history }: SessionSummaryProps)
             >
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-semibold text-slate-900 dark:text-white">
-                  {round.story || <span className="font-normal text-slate-400">Untitled story</span>}
+                  {round.story || (
+                    <span className="font-normal text-slate-400 dark:text-slate-600">Untitled story</span>
+                  )}
                 </h2>
                 {round.average !== null && (
                   <span className="shrink-0 rounded-full bg-indigo-100 px-2.5 py-0.5 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">

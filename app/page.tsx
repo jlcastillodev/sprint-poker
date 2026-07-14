@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Moon, Spade, Users, Zap } from 'lucide-react';
+import { Loader2, Spade, Users, Zap } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 import type { VotingMode } from '@/lib/types';
 
 export default function LandingPage() {
@@ -116,8 +117,8 @@ export default function LandingPage() {
         <li className="flex items-center gap-1.5">
           <Users className="h-3.5 w-3.5 text-indigo-500" /> No accounts
         </li>
-        <li className="flex items-center gap-1.5">
-          <Moon className="h-3.5 w-3.5 text-indigo-500" /> Dark mode
+        <li>
+          <ThemeToggle />
         </li>
       </ul>
     </main>
