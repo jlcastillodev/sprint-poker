@@ -144,8 +144,8 @@ export default function Board({
               disabled={state.revealed}
               className={`h-14 rounded-xl border text-lg font-bold transition-all duration-150 sm:h-16 ${
                 myVote === value
-                  ? '-translate-y-1.5 border-indigo-500 bg-indigo-600 text-white shadow-lg shadow-indigo-500/30'
-                  : 'border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-600'
+                  ? '-translate-y-1.5 border-primary-dark bg-gradient-primary text-white shadow-lg shadow-primary/30'
+                  : 'border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary-light'
               } disabled:pointer-events-none disabled:opacity-40`}
             >
               {value}
@@ -160,7 +160,7 @@ export default function Board({
             <button
               type="button"
               onClick={() => onNextStory('')}
-              className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500"
+              className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-dark"
             >
               <RotateCcw className="h-4 w-4" /> Next story
             </button>
@@ -169,7 +169,7 @@ export default function Board({
               type="button"
               onClick={onReveal}
               disabled={votedCount === 0}
-              className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-40"
+              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:brightness-110 disabled:opacity-40"
             >
               <Eye className="h-4 w-4" /> Reveal votes
             </button>
@@ -178,7 +178,7 @@ export default function Board({
             type="button"
             onClick={handleExport}
             disabled={state.history.length === 0}
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-indigo-300 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-600"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-primary/40 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary-light"
           >
             <FileDown className="h-4 w-4" /> Export CSV
           </button>

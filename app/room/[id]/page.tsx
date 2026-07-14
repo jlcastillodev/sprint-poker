@@ -51,7 +51,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
         <p className="text-sm text-slate-500 dark:text-slate-400">
           This session may have ended or the link is wrong.
         </p>
-        <Link href="/" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+        <Link href="/" className="font-semibold text-primary hover:underline dark:text-primary-light">
           Start a new session
         </Link>
       </main>
@@ -62,7 +62,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/30">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-primary shadow-lg shadow-primary/30">
             <Spade className="h-7 w-7 text-white" fill="currentColor" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Join session</h1>
@@ -85,12 +85,12 @@ export default function RoomPage({ params }: { params: { id: string } }) {
             maxLength={24}
             autoComplete="off"
             autoFocus
-            className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600"
           />
           <button
             type="submit"
             disabled={!nameInput.trim()}
-            className="rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-40"
+            className="rounded-xl bg-primary px-4 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-primary-dark disabled:opacity-40"
           >
             Join
           </button>
@@ -102,7 +102,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
   if (!room.state || !room.selfId) {
     return (
       <main className="flex min-h-dvh items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </main>
     );
   }
@@ -115,7 +115,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 py-4">
       <header className="flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
             <Spade className="h-4 w-4 text-white" fill="currentColor" />
           </div>
           <span className="hidden font-bold text-slate-900 dark:text-white sm:inline">Sprint Poker</span>
@@ -127,7 +127,7 @@ export default function RoomPage({ params }: { params: { id: string } }) {
           <button
             type="button"
             onClick={copyInvite}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 transition-colors hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-600"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 transition-colors hover:border-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary-light"
           >
             {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
             {copied ? 'Copied!' : `Invite · ${roomId}`}

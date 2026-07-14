@@ -63,6 +63,10 @@ docker run -p 3000:3000 sprint-poker
 
 No compose file, no external services, no volumes. One container, done.
 
+## Customization
+
+Change `--color-primary` in `app/globals.css` to rebrand the entire app to a different color in one line.
+
 ## Contributing
 
 Contributions are welcome!

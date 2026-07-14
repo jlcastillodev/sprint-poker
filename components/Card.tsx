@@ -42,7 +42,7 @@ export default function Card({ name, isScrumMaster, isSelf, hasVoted, vote, reve
           <div
             className={`absolute inset-0 flex items-center justify-center rounded-xl border text-xl [backface-visibility:hidden] ${
               hasVoted
-                ? 'border-indigo-400 bg-gradient-to-br from-indigo-500 to-violet-600 shadow-md shadow-indigo-500/20'
+                ? 'border-primary-light bg-gradient-primary shadow-md shadow-primary/20'
                 : 'border-dashed border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-900'
             } ${revealed && !hasVoted ? 'opacity-50' : ''}`}
           >

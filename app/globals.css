@@ -1,3 +1,35 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  /* 🎨 Change this to rebrand the entire app */
+  --color-primary: #0052cc;
+  --color-primary-light: #0065ff;
+  --color-primary-dark: #0747a6;
+  --gradient-primary: linear-gradient(135deg, #0747a6 0%, #0052cc 50%, #2684ff 100%);
+}
+
+/*
+ * Tailwind's bg-primary/30-style opacity modifiers can't do alpha math on a
+ * plain CSS variable at build time, so the faded/tinted primary shades used
+ * around the app are hand-rolled here with color-mix() instead. Placed after
+ * @tailwind utilities so they win the cascade over e.g. .shadow-lg.
+ */
+.shadow-primary\/30 {
+  --tw-shadow-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --tw-shadow: var(--tw-shadow-colored);
+}
+.shadow-primary\/20 {
+  --tw-shadow-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  --tw-shadow: var(--tw-shadow-colored);
+}
+.bg-primary\/10 {
+  background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+.dark\:bg-primary\/20:is(.dark *) {
+  background-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+.hover\:border-primary\/40:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+}

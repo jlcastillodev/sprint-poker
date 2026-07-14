@@ -33,9 +33,9 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
+      className="flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-primary dark:text-slate-400 dark:hover:text-primary-light"
     >
-      {dark ? <Sun className="h-3.5 w-3.5 text-indigo-500" /> : <Moon className="h-3.5 w-3.5 text-indigo-500" />}
+      {dark ? <Sun className="h-3.5 w-3.5 text-primary" /> : <Moon className="h-3.5 w-3.5 text-primary" />}
       {dark ? 'Light mode' : 'Dark mode'}
     </button>
   );

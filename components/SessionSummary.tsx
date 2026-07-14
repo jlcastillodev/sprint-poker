@@ -36,7 +36,7 @@ export default function SessionSummary({ roomId, history }: SessionSummaryProps)
                   )}
                 </h2>
                 {round.average !== null && (
-                  <span className="shrink-0 rounded-full bg-indigo-100 px-2.5 py-0.5 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-bold text-primary dark:bg-primary/20 dark:text-primary-light">
                     ø {round.average}
                   </span>
                 )}
@@ -57,14 +57,14 @@ export default function SessionSummary({ roomId, history }: SessionSummaryProps)
           <button
             type="button"
             onClick={() => downloadCsv(buildCsv(history), `sprint-poker-${roomId}.csv`)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500"
+            className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-dark"
           >
             <FileDown className="h-4 w-4" /> Export CSV
           </button>
         )}
         <Link
           href="/"
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-600"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-primary-light"
         >
           <Home className="h-4 w-4" /> New session
         </Link>
