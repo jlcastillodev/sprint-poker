@@ -19,6 +19,11 @@ export interface TransportEvents {
   close(reason: CloseReason): void;
   /** Host only: guests currently can't reach us (we're retrying in the background). */
   offline(isOffline: boolean): void;
+  /**
+   * Host only: the room's id is owned by someone else on the broker, so the room
+   * now lives under a new id (story, history and host key kept). No events follow.
+   */
+  moved(roomId: string): void;
 }
 
 export interface Transport {

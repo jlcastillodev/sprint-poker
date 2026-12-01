@@ -10,6 +10,8 @@ import type { Transport, TransportEvents } from './transport';
 const CONNECT_TIMEOUT_MS = 15_000;
 const CLAIM_RETRY_MS = 2_000;
 const MAX_CLAIM_RETRY_MS = 10_000;
+/** How long the broker may keep a reloaded host's old id before we assume someone else owns it. */
+export const ID_TAKEN_GRACE_MS = 60_000;
 
 /**
  * WebRTC often never reports a closed data channel when the other tab simply
@@ -30,6 +32,28 @@ const loadPeer = () => import('peerjs').then((m) => m.Peer);
 
 export function peerIdFor(roomId: string): string {
   return PEER_ID_PREFIX + roomId;
+}
+
+/**
+ * Whether a host should give up its room id after the broker reported it taken.
+ * A room that never held its id can't have been reached by anyone, so it moves
+ * at once; otherwise the id is most likely still held from before a reload.
+ */
+export function shouldRelocate(wasClaimed: boolean, takenSince: number, now: number): boolean {
+  return !wasClaimed || now - takenSince >= ID_TAKEN_GRACE_MS;
+}
+
+/** Moves a hosted room to a fresh id, keeping its story, history and host key. */
+export function relocateRoom(snapshot: RoomSnapshot): RoomSnapshot {
+  let moved: RoomSnapshot;
+  do {
+    moved = new PokerRoom({ ...snapshot, id: undefined }).snapshot();
+  } while (moved.id === snapshot.id);
+  storage.setSnapshot(moved);
+  storage.setHostKey(moved.id, moved.hostKey);
+  storage.clearSnapshot(snapshot.id);
+  storage.clearClaimed(snapshot.id);
+  return moved;
 }
 
 /**
@@ -185,6 +209,8 @@ export function createPeerGuestTransport(roomId: string, events: TransportEvents
 export function createPeerHostTransport(snapshot: RoomSnapshot, events: TransportEvents): Transport {
   let peer: PeerType | null = null;
   let closed = false;
+  // When the broker first said our id is taken, since the last time we held it.
+  let takenSince: number | null = null;
 
   // Only story and history are persisted, so skip the write when neither changed
   // (votes, joins and leaves are the hot path).
@@ -287,6 +313,8 @@ export function createPeerHostTransport(snapshot: RoomSnapshot, events: Transpor
         peer = current;
         current.on('open', () => {
           attempt = 0;
+          takenSince = null;
+          storage.markClaimed(room.id);
           events.offline(false);
         });
         current.on('connection', accept);
@@ -308,13 +336,32 @@ export function createPeerHostTransport(snapshot: RoomSnapshot, events: Transpor
           if (err.type === 'peer-unavailable' || err.type === 'webrtc' || peer !== current) {
             return;
           }
-          // unavailable-id (old id still held, or a duplicated tab), network,
-          // server-error, socket-*: start over with a fresh Peer.
           current.destroy();
+          if (err.type === 'unavailable-id') {
+            takenSince ??= Date.now();
+            if (shouldRelocate(storage.wasClaimed(room.id), takenSince, Date.now())) {
+              relocate();
+              return;
+            }
+          }
+          // unavailable-id (old id still held after a reload), network,
+          // server-error, socket-*: start over with a fresh Peer.
           retry();
         });
       })
       .catch(retry);
+  };
+
+  // Someone else owns our id (a clash or a squatter), so nobody can reach this
+  // room under it: carry the room over to a fresh id the host can share again.
+  const relocate = () => {
+    if (closed || room.ended) {
+      return;
+    }
+    closed = true;
+    clearInterval(reaper);
+    peer?.destroy();
+    events.moved(relocateRoom(room.snapshot()).id);
   };
 
   claim(1);
