@@ -6,10 +6,23 @@ import { Check, Copy, Loader2, Users, WifiOff } from 'lucide-react';
 import Board from '@/components/Board';
 import SessionSummary from '@/components/SessionSummary';
 import SprintPokerLogo from '@/components/SprintPokerLogo';
-import { useRoom } from '@/hooks/useRoom';
+import { useRoom, type FatalError } from '@/hooks/useRoom';
+import { storage } from '@/lib/client/storage';
+import { TRANSPORT } from '@/lib/config';
 
-export default function RoomPage({ params }: { params: { id: string } }) {
-  const roomId = params.id;
+const FATAL_COPY: Record<FatalError, { title: string; body: string }> = {
+  'not-found': {
+    title: 'Session not found',
+    body: 'This session may have ended, the host may have closed their tab, or the link is wrong.',
+  },
+  unreachable: {
+    title: 'Could not reach the host',
+    body: "A direct connection to the Scrum Master's browser failed. Strict company networks or VPNs sometimes block peer-to-peer traffic; try another network.",
+  },
+  full: { title: 'Session is full', body: 'This session has reached its participant limit.' },
+};
+
+export default function RoomView({ roomId }: { roomId: string }) {
   const room = useRoom(roomId);
   const { join } = room;
 
@@ -17,9 +30,25 @@ export default function RoomPage({ params }: { params: { id: string } }) {
   const [nameInput, setNameInput] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const isHost =
+    room.state?.participants.find((p) => p.id === room.selfId)?.isScrumMaster === true && !room.state.ended;
+
+  // In peer-to-peer mode the room lives in the host's tab: warn before closing it.
   useEffect(() => {
-    const storedName = sessionStorage.getItem('sp:name');
-    const hostKey = sessionStorage.getItem(`sp:host:${roomId}`) ?? undefined;
+    if (TRANSPORT !== 'p2p' || !isHost) {
+      return;
+    }
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isHost]);
+
+  useEffect(() => {
+    const storedName = storage.getName();
+    const hostKey = storage.getHostKey(roomId);
     if (storedName) {
       join(storedName, hostKey);
     } else {
@@ -33,25 +62,29 @@ export default function RoomPage({ params }: { params: { id: string } }) {
     if (!trimmed) {
       return;
     }
-    sessionStorage.setItem('sp:name', trimmed);
+    storage.setName(trimmed);
     setNeedsName(false);
-    join(trimmed, sessionStorage.getItem(`sp:host:${roomId}`) ?? undefined);
+    join(trimmed, storage.getHostKey(roomId));
   };
 
   const copyInvite = async () => {
-    await navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API needs a secure context; fall back to a manual copy.
+      window.prompt('Copy this invite link:', window.location.href);
+    }
   };
 
   if (room.fatalError) {
+    const copy = FATAL_COPY[room.fatalError];
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <WifiOff className="h-10 w-10 text-slate-400" />
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Session not found</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          This session may have ended or the link is wrong.
-        </p>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">{copy.title}</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{copy.body}</p>
         <Link href="/" className="font-semibold text-primary hover:underline dark:text-primary-light">
           Start a new session
         </Link>
