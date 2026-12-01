@@ -4,3 +4,7 @@ node_modules
 *.md
 Dockerfile
 .dockerignore
+out
+coverage
+tests
+.github

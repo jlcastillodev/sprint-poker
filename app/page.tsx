@@ -5,6 +5,9 @@ import {useRouter} from "next/navigation";
 import {Loader2, Users, Zap} from "lucide-react";
 import SprintPokerLogo from "@/components/SprintPokerLogo";
 import ThemeToggle from "@/components/ThemeToggle";
+import {createSession, roomHref} from "@/lib/client/create-session";
+import {storage} from "@/lib/client/storage";
+import {TRANSPORT} from "@/lib/config";
 import type {VotingMode} from "@/lib/types";
 
 export default function LandingPage() {
@@ -23,23 +26,15 @@ export default function LandingPage() {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/session", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({votingMode}),
-      });
-      if (!response.ok) {
-        throw new Error(`Unexpected status ${response.status}`);
-      }
-      const {id, hostKey} = (await response.json()) as {
-        id: string;
-        hostKey: string;
-      };
-      sessionStorage.setItem("sp:name", trimmed);
-      sessionStorage.setItem(`sp:host:${id}`, hostKey);
-      router.push(`/room/${id}`);
+      const {id} = await createSession(votingMode);
+      storage.setName(trimmed);
+      router.push(roomHref(id));
     } catch {
-      setError("Could not create a session. Is the server running?");
+      setError(
+        TRANSPORT === "p2p"
+          ? "Could not create a session in this browser."
+          : "Could not create a session. Is the server running?",
+      );
       setBusy(false);
     }
   };
@@ -126,6 +121,11 @@ export default function LandingPage() {
         )}
         <p className="text-center text-xs text-slate-400 dark:text-slate-500">
           You&apos;ll join as Scrum Master. Got an invite link? Just open it.
+          {TRANSPORT === "p2p" && (
+            <span className="mt-1 block">
+              The session runs in your browser: keep this tab open until you&apos;re done.
+            </span>
+          )}
         </p>
       </form>
 

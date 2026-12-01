@@ -1,14 +1,15 @@
-# Optional container for VPS self-hosting. The app itself only needs Node.js.
-FROM node:20-alpine AS builder
+# Optional container for VPS self-hosting (server mode). The app itself only needs Node.js.
+FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
-FROM node:20-alpine
+FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder /app ./
+COPY --from=builder --chown=node:node /app ./
+USER node
 EXPOSE 3000
-CMD ["npm", "start"]
+CMD ["npx", "tsx", "server.ts"]

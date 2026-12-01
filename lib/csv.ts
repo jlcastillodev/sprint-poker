@@ -1,7 +1,10 @@
 import type { RoundResult } from './types';
 
-function escapeCell(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+export function escapeCell(raw: string): string {
+  // Names and stories come from participants: neutralise spreadsheet formulas
+  // (=, +, -, @, tab, CR) so opening the export in Excel can't run anything.
+  const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
 export function buildCsv(history: RoundResult[]): string {

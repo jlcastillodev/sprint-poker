@@ -3,6 +3,10 @@ export const TSHIRT_VALUES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '?', '☕'] as c
 
 export type VotingMode = 'fibonacci' | 'tshirt';
 
+export const MAX_NAME_LENGTH = 24;
+export const MAX_STORY_LENGTH = 120;
+export const MAX_PARTICIPANTS = 100;
+
 export type CardValue = (typeof CARD_VALUES)[number] | (typeof TSHIRT_VALUES)[number];
 
 export function cardValuesForMode(mode: VotingMode): readonly CardValue[] {
@@ -53,4 +57,6 @@ export type ServerMessage =
   | { type: 'REVEAL'; round: RoundResult; votes: Record<string, CardValue> }
   | { type: 'NEXT_STORY'; story: string }
   | { type: 'SESSION_ENDED' }
-  | { type: 'ERROR'; code: 'NOT_FOUND' | 'FORBIDDEN' | 'BAD_MESSAGE'; message: string };
+  | { type: 'ERROR'; code: ErrorCode; message: string };
+
+export type ErrorCode = 'NOT_FOUND' | 'FORBIDDEN' | 'BAD_MESSAGE' | 'ROOM_FULL';

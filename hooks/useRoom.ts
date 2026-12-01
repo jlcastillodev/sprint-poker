@@ -1,16 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { reduceSessionState } from '@/lib/client/reduce';
+import { createTransport, type Transport } from '@/lib/client/transport';
 import type { CardValue, ClientMessage, ServerMessage, SessionState } from '@/lib/types';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting';
+
+/** Why the room can't be used at all; once set we stop reconnecting. */
+export type FatalError = 'not-found' | 'unreachable' | 'full';
 
 export interface Room {
   state: SessionState | null;
   selfId: string | null;
   myVote: CardValue | null;
   status: ConnectionStatus;
-  fatalError: string | null;
+  fatalError: FatalError | null;
   join: (name: string, hostKey?: string) => void;
   vote: (value: CardValue) => void;
   setStory: (story: string) => void;
@@ -20,144 +25,132 @@ export interface Room {
 }
 
 const RETRY_DELAY_MS = 2000;
+/**
+ * A peer-to-peer host reloading its tab is missing from the broker until it
+ * reclaims its id, which can take a while; only give up after this long.
+ */
+const NOT_FOUND_GRACE_MS = 60_000;
+/** Each attempt already waits CONNECT_TIMEOUT_MS before reporting unreachable. */
+const MAX_UNREACHABLE_ATTEMPTS = 2;
 
 export function useRoom(roomId: string): Room {
   const [state, setState] = useState<SessionState | null>(null);
   const [selfId, setSelfId] = useState<string | null>(null);
   const [myVote, setMyVote] = useState<CardValue | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('idle');
-  const [fatalError, setFatalError] = useState<string | null>(null);
+  const [fatalError, setFatalError] = useState<FatalError | null>(null);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const transportRef = useRef<Transport | null>(null);
   const joinArgsRef = useRef<{ name: string; hostKey?: string } | null>(null);
   // Once stopped (unmount, session ended, fatal error) we never auto-reconnect.
   const stoppedRef = useRef(false);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Reset whenever a join succeeds; tracked per reason so one kind of failure
+  // never counts toward another's limit.
+  const notFoundSinceRef = useRef<number | null>(null);
+  const unreachableRef = useRef(0);
+  // Peer-to-peer host only: guests can't reach us right now.
+  const offlineRef = useRef(false);
 
   const send = useCallback((message: ClientMessage) => {
-    const ws = wsRef.current;
-    if (ws?.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(message));
-    }
+    transportRef.current?.send(message);
   }, []);
 
-  const applyMessage = useCallback((message: ServerMessage) => {
-    switch (message.type) {
-      case 'SESSION_STATE':
-        setSelfId(message.selfId);
-        setState(message.state);
-        setStatus('connected');
-        break;
-      case 'PLAYER_JOIN':
-        setState((prev) => {
-          if (!prev || prev.participants.some((p) => p.id === message.participant.id)) {
-            return prev;
-          }
-          return { ...prev, participants: [...prev.participants, message.participant] };
-        });
-        break;
-      case 'PLAYER_LEAVE':
-        setState((prev) =>
-          prev ? { ...prev, participants: prev.participants.filter((p) => p.id !== message.playerId) } : prev,
-        );
-        break;
-      case 'VOTE':
-        setState((prev) =>
-          prev
-            ? {
-                ...prev,
-                participants: prev.participants.map((p) =>
-                  p.id === message.playerId ? { ...p, hasVoted: true } : p,
-                ),
-              }
-            : prev,
-        );
-        break;
-      case 'STORY_CHANGED':
-        setState((prev) => (prev ? { ...prev, story: message.story } : prev));
-        break;
-      case 'REVEAL':
-        setState((prev) =>
-          prev
-            ? {
-                ...prev,
-                revealed: true,
-                participants: prev.participants.map((p) => ({ ...p, vote: message.votes[p.id] ?? null })),
-                history: [...prev.history, message.round],
-              }
-            : prev,
-        );
-        break;
-      case 'NEXT_STORY':
-        setMyVote(null);
-        setState((prev) =>
-          prev
-            ? {
-                ...prev,
-                story: message.story,
-                revealed: false,
-                participants: prev.participants.map((p) => ({ ...p, hasVoted: false, vote: null })),
-              }
-            : prev,
-        );
-        break;
-      case 'SESSION_ENDED':
-        stoppedRef.current = true;
-        setState((prev) => (prev ? { ...prev, ended: true } : prev));
-        break;
-      case 'ERROR':
-        if (message.code === 'NOT_FOUND') {
-          stoppedRef.current = true;
-          setFatalError(message.message);
-          wsRef.current?.close();
-        }
-        break;
+  const stop = useCallback((error: FatalError | null) => {
+    stoppedRef.current = true;
+    if (error) {
+      setFatalError(error);
     }
+    transportRef.current?.close();
+    transportRef.current = null;
   }, []);
+
+  const applyMessage = useCallback(
+    (message: ServerMessage) => {
+      switch (message.type) {
+        case 'SESSION_STATE':
+          notFoundSinceRef.current = null;
+          unreachableRef.current = 0;
+          setSelfId(message.selfId);
+          // A (re)join starts with no vote on the server side.
+          setMyVote(null);
+          setStatus(offlineRef.current ? 'reconnecting' : 'connected');
+          break;
+        case 'NEXT_STORY':
+          setMyVote(null);
+          break;
+        case 'SESSION_ENDED':
+          stoppedRef.current = true;
+          break;
+        case 'ERROR':
+          if (message.code === 'NOT_FOUND') {
+            stop('not-found');
+          } else if (message.code === 'ROOM_FULL') {
+            stop('full');
+          }
+          break;
+      }
+      setState((prev) => reduceSessionState(prev, message));
+    },
+    [stop],
+  );
 
   const connect = useCallback(() => {
     const args = joinArgsRef.current;
     if (!args || stoppedRef.current) {
       return;
     }
-    wsRef.current?.close();
-    setStatus((prev) => (prev === 'connected' ? 'reconnecting' : 'connecting'));
+    transportRef.current?.close();
+    setStatus((prev) => (prev === 'idle' || prev === 'connecting' ? 'connecting' : 'reconnecting'));
 
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${protocol}://${window.location.host}/ws`);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      const message: ClientMessage = {
-        type: 'PLAYER_JOIN',
-        roomId,
-        name: args.name,
-        hostKey: args.hostKey,
-      };
-      ws.send(JSON.stringify(message));
-    };
-
-    ws.onmessage = (event: MessageEvent<string>) => {
-      try {
-        applyMessage(JSON.parse(event.data) as ServerMessage);
-      } catch {
-        // Ignore anything that isn't valid JSON from the server.
-      }
-    };
-
-    ws.onclose = () => {
-      if (wsRef.current !== ws || stoppedRef.current) {
-        return;
-      }
-      setStatus('reconnecting');
-      retryRef.current = setTimeout(connect, RETRY_DELAY_MS);
-    };
-  }, [roomId, applyMessage]);
+    const transport: Transport = createTransport(roomId, {
+      open: () => {
+        if (transportRef.current === transport) {
+          transport.send({ type: 'PLAYER_JOIN', roomId, name: args.name, hostKey: args.hostKey });
+        }
+      },
+      message: (message) => {
+        if (transportRef.current === transport) {
+          applyMessage(message);
+        }
+      },
+      close: (reason) => {
+        if (transportRef.current !== transport || stoppedRef.current) {
+          return;
+        }
+        if (reason === 'not-found') {
+          notFoundSinceRef.current ??= Date.now();
+          if (Date.now() - notFoundSinceRef.current >= NOT_FOUND_GRACE_MS) {
+            stop('not-found');
+            return;
+          }
+        } else if (reason === 'unreachable') {
+          unreachableRef.current += 1;
+          if (unreachableRef.current >= MAX_UNREACHABLE_ATTEMPTS) {
+            stop('unreachable');
+            return;
+          }
+        }
+        setStatus((prev) => (prev === 'connected' || prev === 'reconnecting' ? 'reconnecting' : 'connecting'));
+        retryRef.current = setTimeout(connect, RETRY_DELAY_MS);
+      },
+      offline: (isOffline) => {
+        if (transportRef.current === transport && !stoppedRef.current) {
+          offlineRef.current = isOffline;
+          // Before the loopback join lands, SESSION_STATE picks the status up from the ref.
+          setStatus((prev) => (prev === 'idle' || prev === 'connecting' ? prev : isOffline ? 'reconnecting' : 'connected'));
+        }
+      },
+    });
+    transportRef.current = transport;
+  }, [roomId, applyMessage, stop]);
 
   const join = useCallback(
     (name: string, hostKey?: string) => {
       joinArgsRef.current = { name, hostKey };
       stoppedRef.current = false;
+      notFoundSinceRef.current = null;
+      unreachableRef.current = 0;
       connect();
     },
     [connect],
@@ -169,7 +162,8 @@ export function useRoom(roomId: string): Room {
       if (retryRef.current) {
         clearTimeout(retryRef.current);
       }
-      wsRef.current?.close();
+      transportRef.current?.close();
+      transportRef.current = null;
     },
     [],
   );
