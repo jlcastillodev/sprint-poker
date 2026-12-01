@@ -16,6 +16,8 @@ export interface Room {
   myVote: CardValue | null;
   status: ConnectionStatus;
   fatalError: FatalError | null;
+  /** Peer-to-peer host only: the room moved to this id because its old one was taken. */
+  movedTo: string | null;
   join: (name: string, hostKey?: string) => void;
   vote: (value: CardValue) => void;
   setStory: (story: string) => void;
@@ -39,6 +41,7 @@ export function useRoom(roomId: string): Room {
   const [myVote, setMyVote] = useState<CardValue | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('idle');
   const [fatalError, setFatalError] = useState<FatalError | null>(null);
+  const [movedTo, setMovedTo] = useState<string | null>(null);
 
   const transportRef = useRef<Transport | null>(null);
   const joinArgsRef = useRef<{ name: string; hostKey?: string } | null>(null);
@@ -141,6 +144,12 @@ export function useRoom(roomId: string): Room {
           setStatus((prev) => (prev === 'idle' || prev === 'connecting' ? prev : isOffline ? 'reconnecting' : 'connected'));
         }
       },
+      moved: (newRoomId) => {
+        if (transportRef.current === transport && !stoppedRef.current) {
+          stop(null);
+          setMovedTo(newRoomId);
+        }
+      },
     });
     transportRef.current = transport;
   }, [roomId, applyMessage, stop]);
@@ -182,5 +191,5 @@ export function useRoom(roomId: string): Room {
   const nextStory = useCallback((story: string) => send({ type: 'NEXT_STORY', story }), [send]);
   const endSession = useCallback(() => send({ type: 'END_SESSION' }), [send]);
 
-  return { state, selfId, myVote, status, fatalError, join, vote, setStory, reveal, nextStory, endSession };
+  return { state, selfId, myVote, status, fatalError, movedTo, join, vote, setStory, reveal, nextStory, endSession };
 }

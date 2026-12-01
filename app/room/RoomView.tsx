@@ -2,11 +2,13 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Check, Copy, Loader2, Users, WifiOff } from 'lucide-react';
 import Board from '@/components/Board';
 import SessionSummary from '@/components/SessionSummary';
 import SprintPokerLogo from '@/components/SprintPokerLogo';
 import { useRoom, type FatalError } from '@/hooks/useRoom';
+import { roomHref } from '@/lib/client/create-session';
 import { storage } from '@/lib/client/storage';
 import { TRANSPORT } from '@/lib/config';
 
@@ -22,9 +24,10 @@ const FATAL_COPY: Record<FatalError, { title: string; body: string }> = {
   full: { title: 'Session is full', body: 'This session has reached its participant limit.' },
 };
 
-export default function RoomView({ roomId }: { roomId: string }) {
+export default function RoomView({ roomId, moved = false }: { roomId: string; moved?: boolean }) {
   const room = useRoom(roomId);
-  const { join } = room;
+  const { join, movedTo } = room;
+  const router = useRouter();
 
   const [needsName, setNeedsName] = useState(false);
   const [nameInput, setNameInput] = useState('');
@@ -45,6 +48,13 @@ export default function RoomView({ roomId }: { roomId: string }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [isHost]);
+
+  // Peer-to-peer: our room id was taken on the broker; follow the room to its new id.
+  useEffect(() => {
+    if (movedTo) {
+      router.replace(`${roomHref(movedTo)}&moved=1`);
+    }
+  }, [movedTo, router]);
 
   useEffect(() => {
     const storedName = storage.getName();
@@ -68,13 +78,15 @@ export default function RoomView({ roomId }: { roomId: string }) {
   };
 
   const copyInvite = async () => {
+    const invite = new URL(window.location.href);
+    invite.searchParams.delete('moved');
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(invite.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard API needs a secure context; fall back to a manual copy.
-      window.prompt('Copy this invite link:', window.location.href);
+      window.prompt('Copy this invite link:', invite.href);
     }
   };
 
@@ -164,6 +176,12 @@ export default function RoomView({ roomId }: { roomId: string }) {
           </button>
         </div>
       </header>
+
+      {moved && isHost && (
+        <p className="rounded-xl bg-sky-100 px-4 py-2 text-center text-sm font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+          The previous room code was taken, so this session moved to code {roomId}. Share the new invite link.
+        </p>
+      )}
 
       {room.status === 'reconnecting' && (
         <p className="rounded-xl bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">

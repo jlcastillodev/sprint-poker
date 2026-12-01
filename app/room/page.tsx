@@ -8,7 +8,8 @@ import RoomView from './RoomView';
 import { isRoomId } from '@/lib/random';
 
 function RoomFromQuery() {
-  const id = useSearchParams().get('id')?.toLowerCase() ?? '';
+  const params = useSearchParams();
+  const id = params.get('id')?.toLowerCase() ?? '';
   if (!isRoomId(id)) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
@@ -20,7 +21,7 @@ function RoomFromQuery() {
     );
   }
   // key: switching rooms in the same tab must start from a fresh hook state.
-  return <RoomView key={id} roomId={id} />;
+  return <RoomView key={id} roomId={id} moved={params.has('moved')} />;
 }
 
 // The room id is a query parameter (not a path segment) so the app can be

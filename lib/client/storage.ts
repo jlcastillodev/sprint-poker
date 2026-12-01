@@ -42,4 +42,9 @@ export const storage = {
   },
   setSnapshot: (snapshot: RoomSnapshot) => write(`sp:room:${snapshot.id}`, JSON.stringify(snapshot)),
   clearSnapshot: (roomId: string) => write(`sp:room:${roomId}`, null),
+
+  /** Peer-to-peer host only: this browser has held the room's peer id on the broker at least once. */
+  wasClaimed: (roomId: string) => read(`sp:claimed:${roomId}`) === '1',
+  markClaimed: (roomId: string) => write(`sp:claimed:${roomId}`, '1'),
+  clearClaimed: (roomId: string) => write(`sp:claimed:${roomId}`, null),
 };
